@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькулятор стоимости путёвки</title>
+<style>
+  :root {
+    --teal: #267270;
+    --gold: #C57B18;
+    --gold-light: #f0c27c;
+    --white: #fff;
+    --border: rgba(197,123,24,.55);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 14px;
+    background: var(--teal);
+    color: var(--gold);
+    font-family: Arial, Helvetica, sans-serif;
+  }
+  .app { width: 100%; max-width: 720px; margin: 0 auto; }
+  .panel {
+    background: var(--teal);
+    border: 1px solid var(--gold);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .heading { display:flex; align-items:center; gap:12px; margin-bottom: 20px; }
+  .heading .symbol { font-size: 30px; }
+  h1 { font-size: 22px; margin: 0 0 5px; }
+  h2 { font-size: 19px; margin: 0 0 14px; }
+  .muted, .hint { color: var(--gold-light); }
+  .muted { font-size: 13px; }
+  .hint { font-size: 12px; line-height: 1.5; margin-top: 7px; }
+  .field { margin-bottom: 17px; }
+  label { display:block; font-size:14px; font-weight:700; margin-bottom:8px; }
+  select, input[type="number"] {
+    display:block; width:100%; padding:12px;
+    border:1px solid var(--gold); border-radius:9px;
+    background:#fff; color:var(--teal); font-size:15px;
+  }
+  .pension {
+    display:flex; align-items:center; gap:11px;
+    padding:14px; border-radius:10px; background:rgba(0,0,0,.12);
+    cursor:pointer;
+  }
+  .pension input { width:19px; height:19px; accent-color:var(--gold); }
+  .pension label { margin:0; cursor:pointer; }
+  .line {
+    display:flex; justify-content:space-between; gap:16px;
+    padding:11px 0; border-bottom:1px solid var(--border); font-size:14px;
+  }
+  .line:last-child { border-bottom:0; }
+  .line strong { text-align:right; }
+  .discount { color:#fff0bd; }
+  .grand-total { border-top:2px solid var(--gold); margin-top:14px; padding-top:16px; }
+  .total { font-size:29px; font-weight:800; margin-top:5px; }
+  button {
+    display:block; width:100%; padding:14px 16px; border:0;
+    border-radius:10px; background:var(--gold); color:var(--teal);
+    font-size:15px; font-weight:700; cursor:pointer;
+  }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.secondary { background:transparent; color:var(--gold); border:1px solid var(--gold); }
+  .actions { display:grid; gap:10px; }
+  .empty { padding:12px 0; color:var(--gold-light); font-size:14px; line-height:1.5; }
+  .footer-note { text-align:center; font-size:12px; color:var(--gold-light); line-height:1.5; margin:12px 4px; }
+  .error { color:#ffe1d9; font-size:13px; margin-top:7px; }
+  .invoice { display:none; }
+
+  @media (max-width:520px) {
+    body { padding:12px 8px; }
+    .panel { padding:15px; }
+    h1 { font-size:19px; }
+    .line { font-size:13px; }
+    .total { font-size:25px; }
+  }
+
+  @media print {
+    @page { size:A4; margin:18mm; }
+    body { background:#fff !important; color:#222 !important; padding:0; }
+    body * { visibility:hidden !important; }
+    #invoice, #invoice * { visibility:visible !important; }
+    #invoice {
+      display:block !important; position:absolute; left:0; top:0;
+      width:100%; color:#222 !important; background:#fff !important;
+      font-family:Arial,Helvetica,sans-serif; font-size:12pt;
+    }
+    #invoice h1 { font-size:23pt; margin:0 0 8px; color:#222; }
+    #invoice h2 { font-size:15pt; margin:24px 0 10px; }
+    #invoice p { margin:6px 0; }
+    #invoice table { width:100%; border-collapse:collapse; margin-top:18px; }
+    #invoice th, #invoice td { border:1px solid #999; padding:10px; text-align:left; }
+    #invoice th { background:#eee !important; }
+    #invoice .invoice-total { font-size:18pt; font-weight:bold; margin-top:24px; }
+    #invoice .invoice-foot { margin-top:35px; font-size:9pt; color:#555; line-height:1.5; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <section class="panel">
+    <div class="heading">
+      <div class="symbol" aria-hidden="true">🏨</div>
+      <div>
+        <h1>Калькулятор стоимости путёвки</h1>
+        <div class="muted">Рассчитайте стоимость отдыха и лечения</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="room">1. Категория номера</label>
+      <select id="room">
+        <option value="" selected disabled>Выберите категорию номера</option>
+        <option value="0">1-местный номер Стандарт 1 категории</option>
+        <option value="1">2-местный номер Стандарт 1 категории (Family)</option>
+        <option value="2">Джуниор сюит</option>
+        <option value="3">Люкс</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="program">2. Программа лечения</label>
+      <select id="program">
+        <option value="" selected disabled>Выберите программу лечения</option>
+        <option value="0">Базовая программа</option>
+        <option value="1">Здоровье +</option>
+        <option value="2">Лайт</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="days">3. Продолжительность пребывания (дней)</label>
+      <input id="days" type="number" min="1" max="365" step="1" value="10">
+      <div class="hint">Количество дней от 1 до 365</div>
+      <div id="days-error" class="error" role="alert"></div>
+    </div>
+
+    <div class="pension">
+      <input type="checkbox" id="pension">
+      <label for="pension">
+        <strong>Я пенсионер</strong>
+        <span class="muted" style="display:block;margin-top:4px;font-weight:400">Скидка 10% на стоимость путёвки</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="panel" aria-live="polite">
+    <h2>Ваш расчёт</h2>
+    <div id="placeholder" class="empty">Выберите категорию номера и программу лечения, чтобы увидеть стоимость.</div>
+    <div id="results" hidden>
+      <div class="line"><span class="muted">Проживание за 1 день</span><strong id="stay"></strong></div>
+      <div class="line"><span class="muted">Питание за 1 день</span><strong id="food"></strong></div>
+      <div class="line"><span class="muted">Лечение за 1 день</span><strong id="treat"></strong></div>
+      <div class="line"><span class="muted">Итого за 1 день</span><strong id="daily"></strong></div>
+      <div class="line"><span class="muted">Количество дней</span><strong id="day-count"></strong></div>
+      <div class="line"><span class="muted">Стоимость без скидки</span><strong id="before"></strong></div>
+      <div class="line discount" id="discount-row" hidden><span>Скидка пенсионера 10%</span><strong id="discount"></strong></div>
+      <div class="grand-total">
+        <div class="muted">ИТОГОВАЯ СТОИМОСТЬ</div>
+        <div class="total" id="total"></div>
+        <div class="hint" id="discount-note"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button id="pdf-button" type="button" disabled>📄 Сформировать счёт PDF</button>
+    <button id="reset-button" class="secondary" type="button">Сбросить расчёт</button>
+  </div>
+  <div class="footer-note">
+    Предварительный расчёт. Цены указаны в рублях за одного человека в сутки.
+    Для сохранения счёта выберите в окне печати «Сохранить как PDF».
+  </div>
+</main>
+
+<section id="invoice" class="invoice">
+  <h1>СЧЁТ НА ОПЛАТУ</h1>
+  <p><strong>Санаторий</strong></p>
+  <p>Номер счёта: <strong id="invoice-number"></strong></p>
+  <p>Дата формирования: <strong id="invoice-date"></strong></p>
+  <hr style="border:0;border-top:1px solid #aaa;margin:20px 0">
+  <h2>Информация о путёвке</h2>
+  <table>
+    <thead><tr><th>Наименование</th><th>Стоимость</th></tr></thead>
+    <tbody>
+      <tr><td>Категория номера</td><td id="invoice-room"></td></tr>
+      <tr><td>Программа лечения</td><td id="invoice-program"></td></tr>
+      <tr><td>Продолжительность пребывания</td><td id="invoice-days"></td></tr>
+      <tr><td>Проживание</td><td id="invoice-stay"></td></tr>
+      <tr><td>Питание</td><td id="invoice-food"></td></tr>
+      <tr><td>Лечение</td><td id="invoice-treat"></td></tr>
+      <tr><td>Стоимость без скидки</td><td id="invoice-before"></td></tr>
+      <tr id="invoice-discount-row"><td>Скидка пенсионера 10%</td><td id="invoice-discount"></td></tr>
+    </tbody>
+  </table>
+  <div class="invoice-total">ИТОГО К ОПЛАТЕ: <span id="invoice-total"></span></div>
+  <div class="invoice-foot">
+    Документ сформирован автоматически на основании выбранных параметров путёвки.
+    Это предварительный расчёт стоимости, не являющийся подтверждением бронирования
+    или платёжным документом.
+  </div>
+</section>
+
+<script>
+(() => {
+  "use strict";
+
+  // Цены перенесены из файла «цены.xlsx», лист «Лист1».
+  // Порядок: проживание, питание, лечение; суммы в рублях за 1 человека в сутки.
+  const prices = [
+    [[5030, 1700, 2640], [5470, 1700, 3160], [5470, 1700, 1880]],
+    [[4410, 1700, 2640], [4850, 1700, 3160], [4850, 1700, 1880]],
+    [[9810, 1700, 2640], [10240, 1700, 3160], [10250, 1700, 1880]],
+    [[11210, 1700, 2640], [11650, 1700, 3160], [11650, 1700, 1880]]
+  ];
+
+  const roomNames = [
+    "1-местный номер Стандарт 1 категории",
+    "2-местный номер Стандарт 1 категории (Family)",
+    "Джуниор сюит",
+    "Люкс"
+  ];
+  const programNames = ["Базовая программа", "Здоровье +", "Лайт"];
+  const $ = id => document.getElementById(id);
+  const money = value => Math.round(value).toLocaleString("ru-RU") + " ₽";
+  let currentCalculation = null;
+
+  function calculate() {
+    const roomValue = $("room").value;
+    const programValue = $("program").value;
+    const rawDays = $("days").value;
+    const days = Number(rawDays);
+    const validDays = rawDays.trim() !== "" && Number.isInteger(days) && days >= 1 && days <= 365;
+    const valid = roomValue !== "" && programValue !== "" && validDays;
+
+    $("pdf-button").disabled = !valid;
+    $("days-error").textContent = rawDays !== "" && !validDays
+      ? "Введите целое число от 1 до 365."
+      : "";
+
+    if (!valid) {
+      currentCalculation = null;
+      $("results").hidden = true;
+      $("placeholder").hidden = false;
+      $("placeholder").textContent =
+        roomValue === "" || programValue === ""
+          ? "Выберите категорию номера и программу лечения, чтобы увидеть стоимость."
+          : "Укажите количество дней от 1 до 365.";
+      return;
+    }
+
+    const room = Number(roomValue);
+    const program = Number(programValue);
+    const [stay, food, treatment] = prices[room][program];
+    const daily = stay + food + treatment;
+    const subtotal = daily * days;
+    const pensioner = $("pension").checked;
+    const discount = pensioner ? subtotal * 0.10 : 0;
+    const total = subtotal - discount;
+
+    currentCalculation = {
+      room, program, days, stay, food, treatment, daily,
+      subtotal, pensioner, discount, total
+    };
+
+    $("stay").textContent = money(stay);
+    $("food").textContent = money(food);
+    $("treat").textContent = money(treatment);
+    $("daily").textContent = money(daily);
+    $("day-count").textContent = String(days);
+    $("before").textContent = money(subtotal);
+    $("discount-row").hidden = !pensioner;
+    $("discount").textContent = "−" + money(discount);
+    $("total").textContent = money(total);
+    $("discount-note").textContent = pensioner
+      ? "Применена пенсионная скидка 10%."
+      : "Скидка не применяется.";
+
+    $("placeholder").hidden = true;
+    $("results").hidden = false;
+  }
+
+  function setInvoiceText(id, value) {
+    $(id).textContent = value;
+  }
+
+  function createInvoice() {
+    if (!currentCalculation) return;
+    const c = currentCalculation;
+    const now = new Date();
+    const date = now.toLocaleDateString("ru-RU");
+    const timePart = [
+      String(now.getHours()).padStart(2, "0"),
+      String(now.getMinutes()).padStart(2, "0"),
+      String(now.getSeconds()).padStart(2, "0")
+    ].join("");
+    const invoiceNumber = "П-" +
+      now.getFullYear() +
+      String(now.getMonth() + 1).padStart(2, "0") +
+      String(now.getDate()).padStart(2, "0") + "-" + timePart;
+
+    setInvoiceText("invoice-number", invoiceNumber);
+    setInvoiceText("invoice-date", date);
+    setInvoiceText("invoice-room", roomNames[c.room]);
+    setInvoiceText("invoice-program", programNames[c.program]);
+    setInvoiceText("invoice-days", c.days + " дней");
+    setInvoiceText("invoice-stay", money(c.stay * c.days));
+    setInvoiceText("invoice-food", money(c.food * c.days));
+    setInvoiceText("invoice-treat", money(c.treatment * c.days));
+    setInvoiceText("invoice-before", money(c.subtotal));
+    setInvoiceText("invoice-discount", "−" + money(c.discount));
+    setInvoiceText("invoice-total", money(c.total));
+    $("invoice-discount-row").hidden = !c.pensioner;
+
+    const previousTitle = document.title;
+    document.title = "Счет_" + invoiceNumber;
+    const restoreTitle = () => {
+      document.title = previousTitle;
+      window.removeEventListener("afterprint", restoreTitle);
+    };
+    window.addEventListener("afterprint", restoreTitle);
+    window.print();
+    window.setTimeout(restoreTitle, 30000);
+  }
+
+  function reset() {
+    $("room").value = "";
+    $("program").value = "";
+    $("days").value = "10";
+    $("pension").checked = false;
+    calculate();
+  }
+
+  ["room", "program", "days", "pension"].forEach(id => {
+    $(id).addEventListener("change", calculate);
+    $(id).addEventListener("input", calculate);
+  });
+  $("pdf-button").addEventListener("click", createInvoice);
+  $("reset-button").addEventListener("click", reset);
+
+  calculate();
+})();
+</script>
+</body>
+</html>
